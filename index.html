@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Manager</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0;
+    }
+    .container {
+      background: #fff;
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      text-align: center;
+      width: 380px;
+      animation: fadeIn 0.8s ease-in-out;
+    }
+    h1 {
+      margin-bottom: 20px;
+      color: #444;
+    }
+    input {
+      padding: 10px;
+      width: 65%;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      outline: none;
+      transition: 0.3s;
+    }
+    input:focus {
+      border-color: #667eea;
+      box-shadow: 0 0 6px rgba(102,126,234,0.5);
+    }
+    button {
+      padding: 10px 15px;
+      margin-left: 5px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+    .add-btn { background: #28a745; color: white; }
+    .add-btn:hover { background: #218838; }
+    .edit-btn { background: #007bff; color: white; }
+    .edit-btn:hover { background: #0056b3; }
+    .delete-btn { background: #dc3545; color: white; }
+    .delete-btn:hover { background: #a71d2a; }
+
+    ul {
+      margin-top: 20px;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      background: #f9f9f9;
+      padding: 12px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: 0.3s;
+    }
+    li:hover {
+      background: #eef2ff;
+      transform: translateY(-2px);
+    }
+    .completed {
+      text-decoration: line-through;
+      color: #888;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Task Manager ✅</h1>
+    <input id="taskInput" placeholder="Enter a task" />
+    <button class="add-btn" onclick="addTask()">Add</button>
+
+    <ul id="taskList"></ul>
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:5000/tasks";
+
+    // Fetch tasks
+    async function fetchTasks() {
+      const res = await fetch(API_URL);
+      const tasks = await res.json();
+      const list = document.getElementById("taskList");
+      list.innerHTML = "";
+      tasks.forEach(task => {
+        const li = document.createElement("li");
+
+        // Click to mark completed
+        li.textContent = task.title;
+        li.onclick = () => li.classList.toggle("completed");
+
+        const btnGroup = document.createElement("div");
+        btnGroup.className = "btn-group";
+
+        // Edit
+        const editBtn = document.createElement("button");
+        editBtn.textContent = "✏ Edit";
+        editBtn.className = "edit-btn";
+        editBtn.onclick = (e) => {
+          e.stopPropagation();
+          updateTask(task._id);
+        };
+
+        // Delete
+        const delBtn = document.createElement("button");
+        delBtn.textContent = "❌ Delete";
+        delBtn.className = "delete-btn";
+        delBtn.onclick = (e) => {
+          e.stopPropagation();
+          deleteTask(task._id);
+        };
+
+        btnGroup.appendChild(editBtn);
+        btnGroup.appendChild(delBtn);
+        li.appendChild(btnGroup);
+        list.appendChild(li);
+      });
+    }
+
+    // Add task
+    async function addTask() {
+      const input = document.getElementById("taskInput");
+      const title = input.value.trim();
+      if (!title) return alert("Please enter a task");
+
+      await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title })
+      });
+
+      input.value = "";
+      fetchTasks();
+    }
+
+    // Delete task
+    async function deleteTask(id) {
+      await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+      fetchTasks();
+    }
+
+    // Update task
+    async function updateTask(id) {
+      const newTitle = prompt("Enter new task title:");
+      if (!newTitle) return;
+
+      await fetch(`${API_URL}/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: newTitle })
+      });
+
+      fetchTasks();
+    }
+
+    // Initial load
+    fetchTasks();
+  </script>
+</body>
+</html>
